@@ -5,6 +5,8 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Navbar from '@/components/Navbar';
 import ChatHero from '@/components/ChatHero';
 import SmartCard from '@/components/SmartCard';
+import Sidebar from '@/components/Sidebar';
+import { useChat } from '@/context/ChatContext';
 
 const translations = {
   uz: {
@@ -40,13 +42,23 @@ function HomeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const lang = searchParams.get('lang') || 'uz';
-  const initialMode = searchParams.get('mode') || 'legal';
 
-  const [mode, setMode] = useState(initialMode);
-  const [messages, setMessages] = useState([]);
+  // Use ChatContext for state management
+  const {
+    messages,
+    setMessages,
+    mode,
+    updateMode,
+    currentChatId,
+    newChat: createNewChat,
+    saveCurrentChat,
+    isLoaded
+  } = useChat();
+
   const [isLoading, setIsLoading] = useState(false);
   const [showChat, setShowChat] = useState(false);
   const [chatInput, setChatInput] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const messagesEndRef = useRef(null);
   const chatInputRef = useRef(null);
   const t = translations[lang];
@@ -55,6 +67,13 @@ function HomeContent() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
+
+  // Show chat interface if there are messages
+  useEffect(() => {
+    if (isLoaded && messages.length > 0) {
+      setShowChat(true);
+    }
+  }, [isLoaded, messages.length]);
 
   // Auto-resize chat input textarea
   useEffect(() => {
@@ -67,7 +86,7 @@ function HomeContent() {
   }, [chatInput]);
 
   const handleModeChange = (newMode) => {
-    setMode(newMode);
+    updateMode(newMode);
     // Update URL without reload
     const url = new URL(window.location.href);
     url.searchParams.set('mode', newMode);
@@ -76,6 +95,11 @@ function HomeContent() {
 
   const handleSubmit = async (input) => {
     if (!input.trim() || isLoading) return;
+
+    // Create a new chat if none exists
+    if (!currentChatId) {
+      createNewChat();
+    }
 
     // Show chat interface
     setShowChat(true);
@@ -105,42 +129,54 @@ function HomeContent() {
         throw new Error(data.error || 'Server error');
       }
 
-      // Handle streaming
+      // Handle streaming with robust buffering
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
+      let buffer = ''; // Buffer for incomplete chunks
       let accumulatedContent = '';
 
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
 
-        const chunk = decoder.decode(value, { stream: true });
-        const lines = chunk.split('\n');
+        // Append new data to buffer
+        buffer += decoder.decode(value, { stream: true });
+
+        // Split by double newline (standard SSE format)
+        const lines = buffer.split('\n\n');
+
+        // Keep the last chunk in buffer (might be incomplete)
+        buffer = lines.pop() || '';
 
         for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const data = line.slice(6);
-            if (data === '[DONE]') continue;
+          const trimmed = line.replace(/^data: /, '').trim();
+          if (!trimmed || trimmed === '[DONE]') continue;
 
-            try {
-              const parsed = JSON.parse(data);
-              if (parsed.content) {
-                accumulatedContent += parsed.content;
-                setMessages(prev => {
-                  const updated = [...prev];
-                  updated[updated.length - 1] = {
-                    role: 'assistant',
-                    content: accumulatedContent
-                  };
-                  return updated;
-                });
-              }
-            } catch {
-              // Skip invalid JSON
+          try {
+            const parsed = JSON.parse(trimmed);
+            if (parsed.content) {
+              accumulatedContent += parsed.content;
+              setMessages(prev => {
+                const updated = [...prev];
+                updated[updated.length - 1] = {
+                  role: 'assistant',
+                  content: accumulatedContent
+                };
+                return updated;
+              });
             }
+            if (parsed.error) {
+              console.error('Stream error:', parsed.error);
+            }
+          } catch (e) {
+            // Skip incomplete JSON chunks - they'll be completed in the next iteration
+            console.warn('Skipping incomplete chunk:', trimmed.substring(0, 50));
           }
         }
       }
+
+      // Save chat after streaming completes
+      setTimeout(() => saveCurrentChat(), 100);
 
     } catch (error) {
       const errorMsg = lang === 'uz'
@@ -157,130 +193,140 @@ function HomeContent() {
   };
 
   const handleNewChat = () => {
-    setMessages([]);
+    createNewChat();
     setShowChat(false);
+    setSidebarOpen(false);
   };
 
   return (
-    <div className="app-container">
-      <Navbar lang={lang} />
+    <div className="app-layout">
+      {/* Sidebar */}
+      <Sidebar
+        lang={lang}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+      />
 
-      <main className="main-content">
-        {!showChat ? (
-          // Hero / Landing State
-          <ChatHero
-            lang={lang}
-            mode={mode}
-            onSubmit={handleSubmit}
-            onModeChange={handleModeChange}
-          />
-        ) : (
-          // Chat State
-          <div className="chat-fullscreen">
-            {/* Chat Header */}
-            <div className="chat-header-bar">
-              <button
-                className="btn btn-ghost"
-                onClick={handleNewChat}
-              >
-                ← {t.newChat}
-              </button>
-              <div className="mode-indicator">
-                {t.mode}: {modeLabels[lang][mode]}
+      {/* Main Area */}
+      <div className="app-main">
+        <Navbar lang={lang} onMenuClick={() => setSidebarOpen(true)} />
+
+        <main className="main-content">
+          {!showChat ? (
+            // Hero / Landing State
+            <ChatHero
+              lang={lang}
+              mode={mode}
+              onSubmit={handleSubmit}
+              onModeChange={handleModeChange}
+            />
+          ) : (
+            // Chat State
+            <div className="chat-fullscreen">
+              {/* Chat Header */}
+              <div className="chat-header-bar">
+                <button
+                  className="btn btn-ghost"
+                  onClick={handleNewChat}
+                >
+                  ← {t.newChat}
+                </button>
+                <div className="mode-indicator">
+                  {t.mode}: {modeLabels[lang][mode]}
+                </div>
+                <select
+                  className="mode-select"
+                  value={mode}
+                  onChange={(e) => handleModeChange(e.target.value)}
+                >
+                  <option value="legal">{modeLabels[lang].legal}</option>
+                  <option value="imtiyoz">{modeLabels[lang].imtiyoz}</option>
+                  <option value="contract">{modeLabels[lang].contract}</option>
+                  <option value="tos">{modeLabels[lang].tos}</option>
+                </select>
               </div>
-              <select
-                className="mode-select"
-                value={mode}
-                onChange={(e) => handleModeChange(e.target.value)}
-              >
-                <option value="legal">{modeLabels[lang].legal}</option>
-                <option value="imtiyoz">{modeLabels[lang].imtiyoz}</option>
-                <option value="contract">{modeLabels[lang].contract}</option>
-                <option value="tos">{modeLabels[lang].tos}</option>
-              </select>
-            </div>
 
-            {/* Messages */}
-            <div className="chat-messages-container">
-              {messages.map((msg, idx) => (
-                <div key={idx} className={`message ${msg.role === 'user' ? 'message-user' : 'message-ai'}`}>
-                  {msg.role === 'assistant' && (
-                    <div className="message-header">
-                      <div className="message-avatar">🤖</div>
-                      <span className="message-name">AdvoAI</span>
-                    </div>
-                  )}
-                  <div className="message-bubble">
-                    {msg.role === 'assistant' ? (
-                      <SmartCard content={msg.content} lang={lang} />
-                    ) : (
-                      <p>{msg.content}</p>
+              {/* Messages */}
+              <div className="chat-messages-container">
+                {messages.map((msg, idx) => (
+                  <div key={idx} className={`message ${msg.role === 'user' ? 'message-user' : 'message-ai'}`}>
+                    {msg.role === 'assistant' && (
+                      <div className="message-header">
+                        <div className="message-avatar">🤖</div>
+                        <span className="message-name">AdvoAI</span>
+                      </div>
                     )}
+                    <div className="message-bubble">
+                      {msg.role === 'assistant' ? (
+                        <SmartCard content={msg.content} lang={lang} />
+                      ) : (
+                        <p>{msg.content}</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
 
-              {isLoading && messages[messages.length - 1]?.content === '' && (
-                <div className="typing-indicator">
-                  <span>{t.thinking}</span>
-                  <div className="loading-dots">
-                    <span></span><span></span><span></span>
+                {isLoading && messages[messages.length - 1]?.content === '' && (
+                  <div className="typing-indicator">
+                    <span>{t.thinking}</span>
+                    <div className="loading-dots">
+                      <span></span><span></span><span></span>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
 
-              <div ref={messagesEndRef} />
-            </div>
+                <div ref={messagesEndRef} />
+              </div>
 
-            {/* Input */}
-            <div className="chat-input-bar">
-              <form onSubmit={(e) => {
-                e.preventDefault();
-                if (chatInput.trim() && !isLoading) {
-                  handleSubmit(chatInput);
-                  setChatInput('');
-                  if (chatInputRef.current) {
-                    chatInputRef.current.style.height = 'auto';
+              {/* Input */}
+              <div className="chat-input-bar">
+                <form onSubmit={(e) => {
+                  e.preventDefault();
+                  if (chatInput.trim() && !isLoading) {
+                    handleSubmit(chatInput);
+                    setChatInput('');
+                    if (chatInputRef.current) {
+                      chatInputRef.current.style.height = 'auto';
+                    }
                   }
-                }
-              }}>
-                <textarea
-                  ref={chatInputRef}
-                  name="message"
-                  className="chat-input-field"
-                  placeholder={lang === 'uz' ? "Davom eting..." : "Продолжите..."}
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey) {
-                      e.preventDefault();
-                      if (chatInput.trim() && !isLoading) {
-                        handleSubmit(chatInput);
-                        setChatInput('');
-                        if (chatInputRef.current) {
-                          chatInputRef.current.style.height = 'auto';
+                }}>
+                  <textarea
+                    ref={chatInputRef}
+                    name="message"
+                    className="chat-input-field"
+                    placeholder={lang === 'uz' ? "Davom eting..." : "Продолжите..."}
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        if (chatInput.trim() && !isLoading) {
+                          handleSubmit(chatInput);
+                          setChatInput('');
+                          if (chatInputRef.current) {
+                            chatInputRef.current.style.height = 'auto';
+                          }
                         }
                       }
-                    }
-                  }}
-                  disabled={isLoading}
-                  rows={1}
-                />
-                <button
-                  type="submit"
-                  className="chat-send-btn"
-                  disabled={isLoading || !chatInput.trim()}
-                >
-                  {isLoading ? '...' : '→'}
-                </button>
-              </form>
-              <p className="disclaimer-small">{t.disclaimer}</p>
+                    }}
+                    disabled={isLoading}
+                    rows={1}
+                  />
+                  <button
+                    type="submit"
+                    className="chat-send-btn"
+                    disabled={isLoading || !chatInput.trim()}
+                  >
+                    {isLoading ? '...' : '→'}
+                  </button>
+                </form>
+                <p className="disclaimer-small">{t.disclaimer}</p>
+              </div>
             </div>
-          </div>
-        )}
-      </main>
+          )}
+        </main>
 
-      <style jsx>{`
+        <style jsx>{`
                 .app-container {
                     min-height: 100vh;
                     background: var(--bg-primary);
@@ -465,7 +511,27 @@ function HomeContent() {
                     color: var(--text-muted);
                     margin-top: 0.75rem;
                 }
+
+                /* Layout with Sidebar */
+                .app-layout {
+                    display: flex;
+                    min-height: 100vh;
+                }
+
+                .app-main {
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                }
+
+                @media (min-width: 768px) {
+                    .app-main {
+                        margin-left: 280px;
+                    }
+                }
             `}</style>
+      </div>
     </div>
   );
 }
@@ -491,3 +557,4 @@ export default function Home() {
     </Suspense>
   );
 }
+

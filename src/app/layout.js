@@ -1,5 +1,6 @@
 import './globals.css';
 import { ThemeProvider } from '@/context/ThemeContext';
+import { ChatProvider } from '@/context/ChatContext';
 
 export const metadata = {
     title: 'Advo AI - Huquqiy Yordamchi | Правовой Помощник',
@@ -36,9 +37,12 @@ export default function RootLayout({ children }) {
             </head>
             <body>
                 <ThemeProvider>
-                    {children}
+                    <ChatProvider>
+                        {children}
+                    </ChatProvider>
                 </ThemeProvider>
             </body>
         </html>
     );
 }
+

@@ -25,7 +25,7 @@ const translations = {
     }
 };
 
-export default function Navbar({ lang = 'uz' }) {
+export default function Navbar({ lang = 'uz', onMenuClick }) {
     const router = useRouter();
     const pathname = usePathname();
     const t = translations[lang];
@@ -67,6 +67,19 @@ export default function Navbar({ lang = 'uz' }) {
     return (
         <nav className="navbar">
             <div className="navbar-container">
+                {/* Hamburger Menu for Mobile */}
+                {onMenuClick && (
+                    <button
+                        className="hamburger-btn"
+                        onClick={onMenuClick}
+                        aria-label="Menu"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                )}
+
                 {/* Logo */}
                 <div className="navbar-logo" onClick={() => router.push('/')}>
                     <div className="navbar-logo-icon">⚖️</div>
@@ -173,10 +186,10 @@ export default function Navbar({ lang = 'uz' }) {
                     left: 0;
                     right: 0;
                     height: 64px;
-                    background: rgba(255, 255, 255, 0.9);
+                    background: var(--bg-secondary);
                     backdrop-filter: blur(12px);
                     border-bottom: 1px solid var(--border-color);
-                    z-index: 1000;
+                    z-index: 100;
                 }
 
                 .navbar-container {
@@ -188,6 +201,41 @@ export default function Navbar({ lang = 'uz' }) {
                     justify-content: space-between;
                     padding: 0 1.5rem;
                     position: relative;
+                    gap: 1rem;
+                }
+
+                .hamburger-btn {
+                    display: none;
+                    flex-direction: column;
+                    justify-content: center;
+                    gap: 4px;
+                    width: 40px;
+                    height: 40px;
+                    background: transparent;
+                    border: none;
+                    border-radius: 8px;
+                    padding: 8px;
+                    cursor: pointer;
+                    transition: background 0.2s;
+                }
+
+                .hamburger-btn:hover {
+                    background: var(--bg-hover);
+                }
+
+                .hamburger-btn span {
+                    display: block;
+                    width: 100%;
+                    height: 2px;
+                    background: var(--text-secondary);
+                    border-radius: 2px;
+                    transition: all 0.2s;
+                }
+
+                @media (max-width: 767px) {
+                    .hamburger-btn {
+                        display: flex;
+                    }
                 }
 
                 .navbar-logo {

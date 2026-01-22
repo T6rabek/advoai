@@ -1,6 +1,6 @@
-// Streaming API Route for Advo AI Analysis
+// Streaming API Route for Advo AI Analysis - v3.0 with Gemini
 
-import { getGroqStream } from '@/lib/groq';
+import { streamGenerateResponse, isConfigured } from '@/lib/gemini';
 import { getLegalAnalysisPrompt, getConversationalPrompt } from '@/lib/prompts/legalAnalysis';
 import { getTosAnalysisPrompt, isToSAnalysisRequest } from '@/lib/prompts/tosAnalysis';
 import { getImtiyozPrompt } from '@/lib/prompts/imtiyozPrompt';
@@ -65,10 +65,10 @@ MUHIM: Xavf darajasi 70 dan yuqori bo'lsa, "lawyer_required" tavsiya qiling.
 
 export async function POST(request) {
     try {
-        // Check if GROQ API is configured
-        if (!process.env.GROQ_API_KEY) {
+        // Check if Gemini API is configured
+        if (!isConfigured()) {
             return new Response(
-                JSON.stringify({ error: 'GROQ_API_KEY is not configured.' }),
+                JSON.stringify({ error: 'GEMINI_API_KEY is not configured.' }),
                 { status: 500, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -111,21 +111,18 @@ export async function POST(request) {
             }
         }
 
-        // Format history for GROQ
+        // Format history for Gemini
         const formattedHistory = history.map(msg => ({
             role: msg.type === 'user' ? 'user' : 'assistant',
             content: msg.content
         }));
 
-        // Add current message
-        formattedHistory.push({ role: 'user', content: message });
-
-        // Create streaming response
+        // Create streaming response using Gemini
         const encoder = new TextEncoder();
         const stream = new ReadableStream({
             async start(controller) {
                 try {
-                    const generator = getGroqStream(formattedHistory, systemPrompt);
+                    const generator = streamGenerateResponse(systemPrompt, message, formattedHistory);
 
                     for await (const chunk of generator) {
                         // Send as SSE format

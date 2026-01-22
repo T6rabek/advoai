@@ -1,6 +1,6 @@
 /* ============================================
    ADVO AI - PREMIUM LIGHT THEME DESIGN SYSTEM
-   Ultra-Modern, Clean, Beautiful Aesthetic
+   v3.0 - Professional Blue SaaS Theme
    ============================================ */
 
 /* --- Import Google Fonts --- */
@@ -13,17 +13,17 @@
   --bg-secondary: #ffffff;
   --bg-tertiary: #f5f7fa;
   --bg-hover: #f0f4f8;
-  --bg-accent: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --bg-accent-soft: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+  --bg-accent: linear-gradient(135deg, #4285f4 0%, #5a9cf5 100%);
+  --bg-accent-soft: linear-gradient(135deg, rgba(66, 133, 244, 0.1) 0%, rgba(90, 156, 245, 0.1) 100%);
 
-  /* Accent Colors - Vibrant Purple/Indigo */
-  --accent-primary: #6366f1;
-  --accent-secondary: #8b5cf6;
-  --accent-tertiary: #a855f7;
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
-  --accent-gradient-soft: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
-  --accent-glow: 0 8px 32px rgba(99, 102, 241, 0.25);
-  --accent-glow-strong: 0 12px 48px rgba(99, 102, 241, 0.35);
+  /* Accent Colors - Professional Blue (Google Blue) */
+  --accent-primary: #4285f4;
+  --accent-secondary: #5a9cf5;
+  --accent-tertiary: #7ab3f7;
+  --accent-gradient: linear-gradient(135deg, #4285f4 0%, #5a9cf5 100%);
+  --accent-gradient-soft: linear-gradient(135deg, rgba(66, 133, 244, 0.15) 0%, rgba(90, 156, 245, 0.15) 100%);
+  --accent-glow: 0 8px 32px rgba(66, 133, 244, 0.25);
+  --accent-glow-strong: 0 12px 48px rgba(66, 133, 244, 0.35);
 
   /* Status Colors */
   --success: #10b981;
@@ -98,17 +98,17 @@
   --bg-secondary: #1a1b26;
   --bg-tertiary: #24283b;
   --bg-hover: #2a2e42;
-  --bg-accent: linear-gradient(135deg, #7aa2f7 0%, #bb9af7 100%);
-  --bg-accent-soft: linear-gradient(135deg, rgba(122, 162, 247, 0.15) 0%, rgba(187, 154, 247, 0.15) 100%);
+  --bg-accent: linear-gradient(135deg, #8ab4f8 0%, #aecbfa 100%);
+  --bg-accent-soft: linear-gradient(135deg, rgba(138, 180, 248, 0.15) 0%, rgba(174, 203, 250, 0.15) 100%);
 
-  /* Accent Colors - Softer for dark mode */
-  --accent-primary: #7aa2f7;
-  --accent-secondary: #bb9af7;
-  --accent-tertiary: #c0caf5;
-  --accent-gradient: linear-gradient(135deg, #7aa2f7 0%, #bb9af7 50%, #c0caf5 100%);
-  --accent-gradient-soft: linear-gradient(135deg, rgba(122, 162, 247, 0.2) 0%, rgba(187, 154, 247, 0.2) 100%);
-  --accent-glow: 0 8px 32px rgba(122, 162, 247, 0.3);
-  --accent-glow-strong: 0 12px 48px rgba(122, 162, 247, 0.4);
+  /* Accent Colors - Softer Blue for dark mode */
+  --accent-primary: #8ab4f8;
+  --accent-secondary: #aecbfa;
+  --accent-tertiary: #c6d9fc;
+  --accent-gradient: linear-gradient(135deg, #8ab4f8 0%, #aecbfa 100%);
+  --accent-gradient-soft: linear-gradient(135deg, rgba(138, 180, 248, 0.2) 0%, rgba(174, 203, 250, 0.2) 100%);
+  --accent-glow: 0 8px 32px rgba(138, 180, 248, 0.3);
+  --accent-glow-strong: 0 12px 48px rgba(138, 180, 248, 0.4);
 
   /* Status Colors - Adjusted for dark bg */
   --success: #9ece6a;
